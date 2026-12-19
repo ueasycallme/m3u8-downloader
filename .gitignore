@@ -1,0 +1,2 @@
+# 扩展构建产物（发布到商店的 zip 由 tools/build_extension.py 生成，不需要提交）
+dist/

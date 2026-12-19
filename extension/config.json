@@ -1,0 +1,10 @@
+{
+  "name": "M3U8 下载助手",
+  "short_name": "M3U8 助手",
+  "description": "配合 M3U8 视频下载器网页使用：允许该网页读取跨域的视频切片。只对指定网站生效，不收集任何数据。",
+  "version": "1.0.0",
+  "site_hosts": ["m3u8dl.kiloong.com"],
+  "dev_hosts": ["localhost", "127.0.0.1"],
+  "include_dev_hosts": true,
+  "gecko_id": "m3u8-helper@kiloong.com"
+}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { width: 280px; margin: 0; padding: 14px 16px; font: 13px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1d2129; }
+    h1 { font-size: 15px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: #4b5563; }
+    .ok { color: #15803d; }
+    .warn { color: #b45309; }
+    button, a.btn { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 7px 0; border-radius: 6px; border: 1px solid #2563eb; background: #2563eb; color: #fff; font: inherit; text-align: center; text-decoration: none; cursor: pointer; }
+    a.btn.secondary { background: #fff; color: #2563eb; }
+    .hidden { display: none; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1d23; color: #e6e8eb; }
+      p { color: #9aa1ab; }
+      a.btn.secondary { background: #1a1d23; }
+    }
+  </style>
+</head>
+<body>
+  <h1>M3U8 下载助手</h1>
+  <p id="status">检查中…</p>
+  <button id="grant" class="hidden">授予网站访问权限</button>
+  <p>本扩展只对下载器网页生效，不收集任何数据。</p>
+  <div id="links"></div>
+  <script src="site-hosts.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

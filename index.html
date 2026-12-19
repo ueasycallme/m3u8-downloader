@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>M3U8 视频下载器</title>
+  <meta name="description" content="纯浏览器端 M3U8/HLS 视频下载器：多线程并发、按时间段截取、AES-128 解密、边下边写盘、断点续传、TS 转 MP4。" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main>
+    <!-- 第一层：唯一的主操作 —— 输入链接 -->
+    <section class="hero">
+      <h1>M3U8 视频下载器</h1>
+      <p class="sub">粘贴 .m3u8 链接，在你自己的浏览器里下载，不经过任何服务器。</p>
+
+      <form id="parseForm" class="url-form">
+        <input id="url" type="url" required placeholder="粘贴 M3U8 链接，例如 https://example.com/index.m3u8" autocomplete="off" spellcheck="false" autofocus />
+        <button id="parseBtn" type="submit" class="primary big">解析</button>
+      </form>
+
+      <!-- 与输入直接相关的反馈：错误、安装引导 -->
+      <div id="parseMsg" class="msg hidden" role="status"></div>
+
+      <div id="installCard" class="callout hidden">
+        <p class="callout-title">这个视频需要安装“M3U8 下载助手”</p>
+        <p id="installReason"></p>
+        <div id="installButtons" class="row"></div>
+        <p class="muted small">下载助手是一个很小的浏览器扩展，只在本网站上生效，不收集任何数据。安装后刷新本页面即可。</p>
+      </div>
+
+      <!-- 次要信息：一行小字 -->
+      <div class="meta-line">
+        <span id="helperBar" class="helper"><span class="dot"></span><span id="helperStatus">正在检测下载助手…</span></span>
+        <button id="helperInstallToggle" class="link hidden" type="button">安装</button>
+        <span class="sep">·</span>
+        <button id="refererToggle" class="link" type="button">自定义 Referer</button>
+      </div>
+      <div id="refererRow" class="referer-row hidden">
+        <input id="referer" type="url" placeholder="视频所在网页的地址，例如 https://www.example.com/video/123" autocomplete="off" spellcheck="false" />
+        <p class="muted small">部分网站会检查请求来源，填写后对本次解析和下载生效（需要下载助手）。</p>
+      </div>
+    </section>
+
+    <!-- 第二层：解析成功后出现 —— 选择范围并开始下载 -->
+    <section id="optCard" class="card hidden">
+      <div id="variantRow" class="field hidden">
+        <label for="variant">清晰度</label>
+        <select id="variant"></select>
+      </div>
+      <div id="info" class="info"></div>
+
+      <div class="range">
+        <label>从<input id="tStart" type="text" value="0:00" inputmode="numeric" /></label>
+        <label>到<input id="tEnd" type="text" inputmode="numeric" /></label>
+        <label class="grow">文件名<input id="filename" type="text" /></label>
+      </div>
+      <p id="rangeInfo" class="muted small"></p>
+
+      <div class="action-row">
+        <button id="startBtn" class="primary big">开始下载</button>
+        <span id="saveSummary" class="muted small"></span>
+      </div>
+
+      <details id="moreOpts" class="more">
+        <summary>更多设置</summary>
+        <div class="grid">
+          <label>保存方式
+            <select id="mode">
+              <option value="direct">直接写入磁盘（推荐）</option>
+              <option value="opfs">浏览器存储（刷新后可续传）</option>
+              <option value="memory">内存（仅适合小文件）</option>
+            </select>
+          </label>
+          <label>输出格式
+            <select id="format">
+              <option value="ts">TS（直接拼接，最稳）</option>
+              <option value="mp4">MP4（浏览器内转换）</option>
+            </select>
+          </label>
+          <label>并发数<input id="concurrency" type="number" min="1" max="32" value="8" /></label>
+          <label>失败重试次数<input id="retries" type="number" min="0" max="20" value="8" /></label>
+        </div>
+        <p id="modeHint" class="muted small"></p>
+      </details>
+    </section>
+
+    <!-- 下载中：进度 -->
+    <section id="progCard" class="card hidden">
+      <div class="prog-head">
+        <span id="progTitle">正在下载</span>
+        <span id="progPct" class="pct"></span>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div id="stats" class="stats"></div>
+      <div id="progMsg" class="msg hidden" role="status"></div>
+      <div class="row">
+        <button id="pauseBtn">暂停</button>
+        <button id="resumeBtn" class="primary hidden">继续</button>
+        <button id="cancelBtn" class="link danger">取消并删除</button>
+      </div>
+    </section>
+
+    <!-- 第三层：有未完成任务时才出现 -->
+    <section id="jobsCard" class="secondary hidden">
+      <h2>下载任务</h2>
+      <div id="jobs"></div>
+      <p class="muted small" id="storageInfo"></p>
+    </section>
+
+    <!-- 第四层：参考信息，默认折叠 -->
+    <section class="secondary">
+      <details id="logBox" class="fold">
+        <summary>运行日志 <span id="logCount" class="muted small"></span></summary>
+        <pre id="log"></pre>
+      </details>
+      <details class="fold notes">
+        <summary>使用说明</summary>
+        <ul>
+          <li><b>跨域限制：</b>很多视频网站不允许其他网页读取它的视频，这是浏览器的安全限制。遇到时页面会提示安装“M3U8 下载助手”扩展，装上即可下载；允许跨域的视频不装也能下载。</li>
+          <li><b>直接写入磁盘：</b>边下边写到你选择的文件，不占双倍空间，可暂停后继续。未暂停就关闭页面或浏览器崩溃，进度会丢失。仅 Chrome / Edge 支持。</li>
+          <li><b>浏览器存储：</b>刷新页面或崩溃后都能继续下载，完成后自动保存到“下载”文件夹，导出时会临时占用双倍磁盘空间。</li>
+          <li><b>并发数：</b>同一网站在 HTTP/1.1 下浏览器最多约 6 个连接，HTTP/2 不受此限。</li>
+          <li><b>加密：</b>支持 AES-128；SAMPLE-AES 和 DRM（Widevine/FairPlay）保护的视频无法下载。</li>
+          <li>请只下载你有权保存的内容。</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    纯静态页面，部署在 GitHub Pages · <a href="privacy.html">隐私政策</a> · MP4 转换使用 <a href="https://github.com/videojs/mux.js" target="_blank" rel="noopener">mux.js</a>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
