@@ -1,0 +1,41 @@
+# 推送到 main 分支时，把网站发布到 GitHub Pages（https://m3u8dl.kiloong.com）
+# 仓库 Settings → Pages → Source 需选择 “GitHub Actions”
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/configure-pages@v6
+
+      # 只发布网站需要的文件，扩展源码、构建脚本等不放到网站上
+      - name: Collect site files
+        run: |
+          mkdir -p _site
+          cp -r index.html privacy.html CNAME css js vendor _site/
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
