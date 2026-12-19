@@ -31,7 +31,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp -r index.html privacy.html CNAME css js vendor _site/
+          cp -r index.html privacy.html CNAME favicon.ico favicon.svg apple-touch-icon.png css js vendor _site/
 
       - uses: actions/upload-pages-artifact@v5
         with:
